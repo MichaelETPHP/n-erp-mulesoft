@@ -1,0 +1,11 @@
+{
+  "poId": "PO-1A2B3C4D",
+  "supplier": "Blue Anchor Supplies",
+  "items": [
+    { "partNumber": "PN-1001", "description": "Valve gasket", "qty": 10, "unitPrice": 4.5 },
+    { "partNumber": "PN-2002", "description": "Deck paint 5L", "qty": 2, "unitPrice": 30 }
+  ],
+  "totalAmount": 105,
+  "status": "DRAFT",
+  "createdDate": "2026-12-25"
+}

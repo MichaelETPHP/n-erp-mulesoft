@@ -1,0 +1,16 @@
+#%RAML 1.0 DataType
+# The fields that the client sends in POST and PUT.
+type: object
+properties:
+  supplier:
+    type: string
+    minLength: 1
+  items:
+    type: array
+    items: !include Item.raml
+    minItems: 1
+  status:
+    type: string
+    enum: [DRAFT, APPROVED, SHIPPED]
+    description: The server uses DRAFT when the client does not send a status.
+    required: false

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- API layer: HTTP Listener, APIkit router, and one flow for each RAML method.
+     These flows only call the implementation flows in purchase-order-impl.xml. -->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+
+	<!-- Entry point. The router validates the request and calls the flow with the matching name. -->
+	<flow name="n-erp-main">
+		<http:listener config-ref="httpListenerConfig" path="/api/*" doc:name="/api/*">
+			<http:response statusCode="#[vars.httpStatus default 200]">
+				<http:headers>#[vars.outboundHeaders default {}]</http:headers>
+			</http:response>
+			<http:error-response statusCode="#[vars.httpStatus default 500]">
+				<http:body>#[payload]</http:body>
+				<http:headers>#[vars.outboundHeaders default {}]</http:headers>
+			</http:error-response>
+		</http:listener>
+		<apikit:router config-ref="n-erp-config" doc:name="APIkit Router" />
+		<error-handler ref="apiErrorHandler" />
+	</flow>
+
+	<!-- API documentation page: http://localhost:8081/console/ -->
+	<flow name="n-erp-console">
+		<!-- The console sends compressed data. The browser can read it only if these headers are returned. -->
+		<http:listener config-ref="httpListenerConfig" path="/console/*" doc:name="/console/*">
+			<http:response statusCode="#[vars.httpStatus default 200]">
+				<http:headers>#[vars.outboundHeaders default {}]</http:headers>
+			</http:response>
+			<http:error-response statusCode="#[vars.httpStatus default 500]">
+				<http:body>#[payload]</http:body>
+				<http:headers>#[vars.outboundHeaders default {}]</http:headers>
+			</http:error-response>
+		</http:listener>
+		<apikit:console config-ref="n-erp-config" doc:name="APIkit Console" />
+	</flow>
+
+	<!-- Flow name format: method:\resource:request-content-type:apikit-config-name -->
+	<flow name="get:\purchase-orders:n-erp-config">
+		<flow-ref name="list-purchase-orders" doc:name="list-purchase-orders" />
+	</flow>
+
+	<flow name="post:\purchase-orders:application\json:n-erp-config">
+		<flow-ref name="create-purchase-order" doc:name="create-purchase-order" />
+	</flow>
+
+	<flow name="get:\purchase-orders\(poId):n-erp-config">
+		<flow-ref name="get-purchase-order" doc:name="get-purchase-order" />
+	</flow>
+
+	<flow name="put:\purchase-orders\(poId):application\json:n-erp-config">
+		<flow-ref name="update-purchase-order" doc:name="update-purchase-order" />
+	</flow>
+
+	<flow name="delete:\purchase-orders\(poId):n-erp-config">
+		<flow-ref name="delete-purchase-order" doc:name="delete-purchase-order" />
+	</flow>
+
+</mule>

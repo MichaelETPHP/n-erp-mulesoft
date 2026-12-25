@@ -1,0 +1,14 @@
+#%RAML 1.0 DataType
+# One line of a purchase order.
+type: object
+properties:
+  partNumber:
+    type: string
+    minLength: 1
+  description: string
+  qty:
+    type: integer
+    minimum: 1
+  unitPrice:
+    type: number
+    minimum: 0

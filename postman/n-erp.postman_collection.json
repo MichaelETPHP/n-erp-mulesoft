@@ -1,0 +1,262 @@
+{
+  "info": {
+    "name": "n-erp Purchase Order API",
+    "description": "Run the calls from 1 to 7. Call 1 saves the new poId for the other calls. All data is made up.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Create order",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+              "// Save the new poId. The next calls use it as {{poId}}.",
+              "pm.collectionVariables.set(\"poId\", pm.response.json().poId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/purchase-orders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "purchase-orders"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier\": \"Blue Anchor Supplies\",\n  \"items\": [\n    {\n      \"partNumber\": \"PN-1001\",\n      \"description\": \"Valve gasket\",\n      \"qty\": 10,\n      \"unitPrice\": 4.5\n    },\n    {\n      \"partNumber\": \"PN-2002\",\n      \"description\": \"Deck paint 5L\",\n      \"qty\": 2,\n      \"unitPrice\": 30\n    }\n  ],\n  \"status\": \"DRAFT\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "2. List DRAFT orders",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Every order is DRAFT\", () => pm.response.json().forEach((order) => pm.expect(order.status).to.eql(\"DRAFT\")));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/purchase-orders?status=DRAFT",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "purchase-orders"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "DRAFT"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Get order as JSON",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/purchase-orders/{{poId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "purchase-orders",
+            "{{poId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Get order as XML",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response is XML\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/xml\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/xml"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/purchase-orders/{{poId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "purchase-orders",
+            "{{poId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Update order to APPROVED",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Status is APPROVED\", () => pm.expect(pm.response.json().status).to.eql(\"APPROVED\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/purchase-orders/{{poId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "purchase-orders",
+            "{{poId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier\": \"Blue Anchor Supplies\",\n  \"items\": [\n    {\n      \"partNumber\": \"PN-1001\",\n      \"description\": \"Valve gasket\",\n      \"qty\": 10,\n      \"unitPrice\": 4.5\n    },\n    {\n      \"partNumber\": \"PN-2002\",\n      \"description\": \"Deck paint 5L\",\n      \"qty\": 2,\n      \"unitPrice\": 30\n    }\n  ],\n  \"status\": \"APPROVED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "6. Delete order",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/purchase-orders/{{poId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "purchase-orders",
+            "{{poId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. Get deleted order (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/purchase-orders/{{poId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "purchase-orders",
+            "{{poId}}"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081/api"
+    },
+    {
+      "key": "poId",
+      "value": ""
+    }
+  ]
+}

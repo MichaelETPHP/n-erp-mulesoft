@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purchase Order API · Mule Wave Docs</title>
+<link rel="icon" href="assets/mulewave-mark.svg">
+<style>
+  :root{
+    --mule-blue:#00A0DF;
+    --mule-navy:#062B4F;
+    --mule-dark:#0B1F33;
+    --ink:#111111;
+    --muted:#5B6573;
+    --line:#E3E7EC;
+    --bg:#FFFFFF;
+    --soft:#F5F8FB;
+    --ok:#1F9D55;
+    --warn:#E08A00;
+    --err:#D64545;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  a{color:var(--mule-blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* Top bar */
+  header.top{position:sticky;top:0;z-index:10;background:var(--mule-navy);color:#fff;display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:3px solid var(--mule-blue)}
+  header.top .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
+  header.top .brand small{font-weight:400;opacity:.75}
+  header.top .tag{margin-left:auto;font-size:12px;background:var(--mule-blue);padding:3px 10px;border-radius:20px}
+  header.top .ver{font-size:12px;border:1px solid rgba(255,255,255,.4);padding:3px 10px;border-radius:20px}
+
+  .layout{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 56px)}
+  nav.side{border-right:1px solid var(--line);background:var(--soft);padding:20px 16px;position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto}
+  nav.side h4{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:18px 8px 6px}
+  nav.side a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;color:var(--ink);font-size:14px}
+  nav.side a:hover{background:#fff;text-decoration:none;box-shadow:inset 3px 0 0 var(--mule-blue)}
+  nav.side svg{width:16px;height:16px;flex:none}
+
+  main{padding:36px 48px 80px;max-width:1000px}
+  section{padding-top:12px;margin-bottom:44px}
+  h1{font-size:32px;margin:0 0 6px;color:var(--mule-navy)}
+  h2{font-size:22px;color:var(--mule-navy);display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px;margin:0 0 16px}
+  h2 svg{width:22px;height:22px}
+  h3{font-size:16px;margin:22px 0 8px}
+  p.lead{font-size:17px;color:var(--muted);margin-top:0}
+
+  .badges span{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;margin:0 6px 6px 0;background:#fff}
+  .badges span.blue{border-color:var(--mule-blue);color:var(--mule-blue)}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:16px;background:#fff}
+  .card .ic{width:36px;height:36px;border-radius:8px;background:var(--ink);display:grid;place-items:center;margin-bottom:10px}
+  .card .ic svg{width:20px;height:20px}
+  .card b{display:block;margin-bottom:4px}
+  .card p{margin:0;font-size:14px;color:var(--muted)}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 16px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:600}
+  .m{font-family:Consolas,"Courier New",monospace;font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;color:#fff}
+  .GET{background:var(--ok)} .POST{background:var(--mule-blue)} .PUT{background:var(--warn)} .DELETE{background:var(--err)}
+  code{font-family:Consolas,"Courier New",monospace;background:var(--soft);padding:1px 5px;border-radius:4px;font-size:13px}
+  pre{background:var(--mule-dark);color:#E6EDF3;padding:16px 18px;border-radius:10px;overflow:auto;font-size:13px;line-height:1.5;position:relative}
+  pre .lbl{position:absolute;top:8px;right:12px;font-size:11px;color:var(--mule-blue);text-transform:uppercase;letter-spacing:1px}
+  .k{color:#7FD3F7}.s{color:#A5E075}.c{color:#7A8794}
+
+  /* Flow canvas (Studio-like) */
+  .flow{border:1px solid var(--line);border-radius:10px;background:#fff;margin:14px 0 6px;overflow:hidden}
+  .flow .bar{background:var(--soft);border-bottom:1px solid var(--line);padding:8px 14px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .flow .bar i{width:10px;height:10px;border-radius:50%;background:var(--mule-blue);display:inline-block}
+  .flow .canvas{padding:22px 18px;overflow:auto;background-image:radial-gradient(#E3E7EC 1px,transparent 1px);background-size:16px 16px}
+  .flow .row{display:flex;align-items:flex-start;gap:0;min-width:max-content}
+  .node{display:flex;flex-direction:column;align-items:center;width:110px;text-align:center}
+  .node .box{width:52px;height:52px;border-radius:10px;border:2px solid var(--ink);display:grid;place-items:center;background:#fff}
+  .node.src .box{border-color:var(--mule-blue);background:#EAF7FD}
+  .node.err .box{border-color:var(--err);background:#FDEEEE}
+  .node .box svg{width:26px;height:26px}
+  .node span{font-size:12px;margin-top:6px;line-height:1.3}
+  .node small{font-size:11px;color:var(--muted)}
+  .arrow{width:34px;height:52px;display:grid;place-items:center;color:var(--muted)}
+  .flow .errzone{margin-top:18px;border:1px dashed var(--err);border-radius:8px;padding:12px;background:#FFFBFB}
+  .flow .errzone b{font-size:12px;color:var(--err);display:block;margin-bottom:8px}
+  .caption{font-size:13px;color:var(--muted);margin-bottom:22px}
+
+  figure.shot{margin:12px 0 20px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  figure.shot img{display:block;width:100%;height:auto}
+  figure.shot figcaption{font-size:13px;color:var(--muted);background:var(--soft);border-top:1px solid var(--line);padding:8px 14px}
+  h3{color:var(--mule-navy)}
+  figure.studio a{display:block;background:#2F2F2F;padding:14px}
+  figure.studio img{width:auto;max-width:100%;margin:0 auto}
+  .logo{background:#fff;border-radius:8px;padding:4px;display:grid;place-items:center}
+  header.top a.gh{margin-left:auto;color:#fff;font-size:13px}
+  header.top a.gh+.tag{margin-left:0}
+  .card img{display:block;margin-bottom:10px}
+
+  .steps{counter-reset:s;list-style:none;padding:0}
+  .steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--mule-navy);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+
+  .note{border-left:4px solid var(--mule-blue);background:#EAF7FD;padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px}
+  .changelog td:first-child{white-space:nowrap;font-weight:600}
+  footer{border-top:1px solid var(--line);padding:18px 48px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between}
+
+  @media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}nav.side{display:none}main{padding:24px 18px}td code{overflow-wrap:anywhere}th,td{padding:8px 6px}header.top .brand small{display:none}footer{padding:18px;flex-wrap:wrap;gap:6px}}
+</style>
+</head>
+<body>
+
+<!-- ============ ICON SET (black & white line icons) ============ -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-api" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/></symbol>
+    <symbol id="i-listener" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.4 6.4 0 000 9M16.5 7.5a6.4 6.4 0 010 9M4.5 4.5a10.6 10.6 0 000 15M19.5 4.5a10.6 10.6 0 010 15"/></symbol>
+    <symbol id="i-router" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h6M10 12l4-6h6M10 12l4 6h6M10 12h10"/></symbol>
+    <symbol id="i-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3M20 17H9l3 3"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+    <symbol id="i-logger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+    <symbol id="i-error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+    <symbol id="i-choice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l9 9-9 9-9-9z"/><path d="M12 9v3M12 15v.01" stroke-linecap="round"/></symbol>
+    <symbol id="i-ref" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14l-2 2a3 3 0 01-4-4l3-3a3 3 0 014 0M14 10l2-2a3 3 0 014 4l-3 3a3 3 0 01-4 0"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 5v16"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="9" width="5" height="6" rx="1"/><rect x="16" y="4" width="5" height="6" rx="1"/><rect x="16" y="14" width="5" height="6" rx="1"/><path d="M8 12h4v-5h4M12 12v5h4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6a1 1 0 011-1h5l2 2h9a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 7l5 5-5 5"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="brand"><a class="logo" href="https://mulewave.com/"><img src="assets/mulewave-mark.svg" width="28" height="28" alt="Mule Wave"></a><span class="logo"><img src="assets/mulesoft-logo.png" width="29" height="28" alt="MuleSoft"></span> Mule Wave Docs <small>/ Purchase Order API</small></div>
+  <a class="gh" href="https://github.com/MichaelETPHP/n-erp-mulesoft">GitHub</a>
+  <span class="tag">Prototype</span>
+  <span class="ver">v0.3.0</span>
+</header>
+
+<div class="layout">
+<nav class="side">
+  <h4>Getting started</h4>
+  <a href="#overview"><svg><use href="#i-book"/></svg>Overview</a>
+  <a href="#architecture"><svg><use href="#i-cube"/></svg>Architecture</a>
+  <a href="#structure"><svg><use href="#i-folder"/></svg>Project structure</a>
+  <h4>API</h4>
+  <a href="#endpoints"><svg><use href="#i-api"/></svg>Endpoints</a>
+  <a href="#raml"><svg><use href="#i-api"/></svg>RAML spec</a>
+  <a href="#models"><svg><use href="#i-db"/></svg>Data model</a>
+  <h4>Implementation</h4>
+  <a href="#flows"><svg><use href="#i-flow"/></svg>Flows</a>
+  <a href="#dataweave"><svg><use href="#i-transform"/></svg>DataWeave</a>
+  <a href="#errors"><svg><use href="#i-error"/></svg>Error handling</a>
+  <h4>Run</h4>
+  <a href="#setup"><svg><use href="#i-play"/></svg>Run &amp; test</a>
+  <a href="#postman"><svg><use href="#i-play"/></svg>Postman collection</a>
+  <a href="#source"><svg><use href="#i-folder"/></svg>Source code</a>
+  <a href="#roadmap"><svg><use href="#i-clock"/></svg>Roadmap</a>
+  <a href="#changelog"><svg><use href="#i-logger"/></svg>Changelog</a>
+  <a href="#contact"><svg><use href="#i-book"/></svg>About Mule Wave</a>
+</nav>
+
+<main>
+
+<!-- ============ OVERVIEW ============ -->
+<section id="overview">
+  <h1>Purchase Order API</h1>
+  <p class="lead">A small MuleSoft prototype by Mule Wave that creates, lists, reads, updates and deletes purchase orders. Built to practice the core of Mule 4 before ERP integration work.</p>
+  <div class="badges">
+    <span class="blue">Mule 4.8.6</span><span>Java 17</span><span class="blue">Anypoint Studio 7</span><span>RAML 1.0</span><span>APIkit</span><span>DataWeave 2.0</span><span>Object Store</span><span>Sample data only</span>
+  </div>
+  <div class="cards" style="margin-top:16px">
+    <div class="card"><div class="ic"><svg style="color:#fff"><use href="#i-api"/></svg></div><b>API first</b><p>The RAML contract is written first. APIkit routes and validates every request against it.</p></div>
+    <div class="card"><div class="ic"><svg style="color:#fff"><use href="#i-transform"/></svg></div><b>DataWeave</b><p>JSON in, JSON or XML out. Totals are calculated in the transform.</p></div>
+    <div class="card"><div class="ic"><svg style="color:#fff"><use href="#i-error"/></svg></div><b>Clean errors</b><p>One global error handler returns the same error shape for every failure.</p></div>
+    <div class="card"><div class="ic"><svg style="color:#fff"><use href="#i-db"/></svg></div><b>Simple storage</b><p>Object Store for the prototype. A database comes in the next phase.</p></div>
+  </div>
+</section>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section id="architecture">
+  <h2><svg><use href="#i-cube"/></svg>Architecture</h2>
+  <div class="flow">
+    <div class="bar"><i></i>Request path</div>
+    <div class="canvas">
+      <div class="row">
+        <div class="node"><div class="box"><svg><use href="#i-api"/></svg></div><span>Client</span><small>Postman / ERP</small></div>
+        <div class="arrow"><svg width="24" height="24"><use href="#i-arrow"/></svg></div>
+        <div class="node src"><div class="box"><svg><use href="#i-listener"/></svg></div><span>HTTP Listener</span><small>:8081/api/*</small></div>
+        <div class="arrow"><svg width="24" height="24"><use href="#i-arrow"/></svg></div>
+        <div class="node"><div class="box"><svg><use href="#i-router"/></svg></div><span>APIkit Router</span><small>validates RAML</small></div>
+        <div class="arrow"><svg width="24" height="24"><use href="#i-arrow"/></svg></div>
+        <div class="node"><div class="box"><svg><use href="#i-flow"/></svg></div><span>Resource flow</span><small>per method</small></div>
+        <div class="arrow"><svg width="24" height="24"><use href="#i-arrow"/></svg></div>
+        <div class="node"><div class="box"><svg><use href="#i-db"/></svg></div><span>Object Store</span><small>purchaseOrderStore</small></div>
+      </div>
+    </div>
+  </div>
+  <p class="caption">Every request goes through the listener and the APIkit router. The router rejects anything the RAML does not allow before your code runs.</p>
+</section>
+
+<!-- ============ STRUCTURE ============ -->
+<section id="structure">
+<h2><svg><use href="#i-folder"/></svg>Project structure</h2>
+<pre><span class="lbl">tree</span>n-erp/
+├── src/main/mule/
+│   ├── n-erp.xml                    <span class="c"># listener, APIkit router, one flow per RAML method</span>
+│   ├── purchase-order-impl.xml      <span class="c"># DataWeave and Object Store logic</span>
+│   ├── error-handler.xml            <span class="c"># one JSON error handler for the whole API</span>
+│   └── global.xml                   <span class="c"># configs: HTTP, APIkit, Object Store</span>
+├── src/main/resources/api/
+│   ├── purchase-order-api.raml      <span class="c"># the contract</span>
+│   ├── dataTypes/                   <span class="c"># PurchaseOrder, PurchaseOrderRequest, Item, Error</span>
+│   └── examples/                    <span class="c"># sample JSON and XML</span>
+├── postman/
+│   └── n-erp.postman_collection.json
+├── screenshots/                     <span class="c"># images on this page</span>
+├── assets/                          <span class="c"># logos</span>
+├── README.md
+├── index.html                       <span class="c"># this page</span>
+├── mule-artifact.json
+└── pom.xml</pre>
+<h3>Modules in pom.xml</h3>
+<table><tr><th>Module</th><th>Version</th></tr><tr><td><code>mule-http-connector</code></td><td>1.10.3</td></tr><tr><td><code>mule-sockets-connector</code></td><td>1.2.5</td></tr><tr><td><code>mule-apikit-module</code></td><td>1.11.7</td></tr><tr><td><code>mule-objectstore-connector</code></td><td>1.2.4</td></tr></table>
+<h3>Shared configuration</h3>
+<pre><span class="lbl">global.xml</span><span class="c">&lt;!-- 127.0.0.1 means that only this computer can call the API. --&gt;</span>
+<span class="k">&lt;http:listener-config</span> name=<span class="s">"httpListenerConfig"</span> doc:name=<span class="s">"HTTP Listener config"</span><span class="k">&gt;</span>
+  <span class="k">&lt;http:listener-connection</span> host=<span class="s">"127.0.0.1"</span> port=<span class="s">"8081"</span> <span class="k">/&gt;</span>
+<span class="k">&lt;/http:listener-config</span><span class="k">&gt;</span>
+
+<span class="c">&lt;!-- Connects the router to the RAML. The flow names in n-erp.xml end with this config name. --&gt;</span>
+<span class="k">&lt;apikit:config</span> name=<span class="s">"n-erp-config"</span> api=<span class="s">"api/purchase-order-api.raml"</span>
+  outboundHeadersMapName=<span class="s">"outboundHeaders"</span> httpStatusVarName=<span class="s">"httpStatus"</span> doc:name=<span class="s">"APIkit config"</span> <span class="k">/&gt;</span>
+
+<span class="c">&lt;!-- Key = poId, value = the order. persistent="true" saves the orders to disk. --&gt;</span>
+<span class="k">&lt;os:object-store</span> name=<span class="s">"purchaseOrderStore"</span> persistent=<span class="s">"true"</span> doc:name=<span class="s">"Purchase order store"</span> <span class="k">/&gt;</span></pre>
+</section>
+
+<!-- ============ ENDPOINTS ============ -->
+<section id="endpoints">
+<h2><svg><use href="#i-api"/></svg>Endpoints</h2>
+<p>Base URL: <code>http://localhost:8081/api</code></p>
+<table><tr><th>Method</th><th>Path</th><th>What it does</th><th>Success</th></tr><tr><td><span class="m POST">POST</span></td><td><code>/purchase-orders</code></td><td>Create an order. The API sets <code>poId</code>, <code>totalAmount</code> and <code>createdDate</code>.</td><td>201</td></tr><tr><td><span class="m GET">GET</span></td><td><code>/purchase-orders</code></td><td>List orders. Filter with <code>?status=APPROVED</code>.</td><td>200</td></tr><tr><td><span class="m GET">GET</span></td><td><code>/purchase-orders/{poId}</code></td><td>Get one order. Send <code>Accept: application/xml</code> for XML.</td><td>200</td></tr><tr><td><span class="m PUT">PUT</span></td><td><code>/purchase-orders/{poId}</code></td><td>Replace supplier, items and status. <code>poId</code> and <code>createdDate</code> stay the same.</td><td>200</td></tr><tr><td><span class="m DELETE">DELETE</span></td><td><code>/purchase-orders/{poId}</code></td><td>Delete the order from the Object Store.</td><td>204</td></tr></table>
+<p>The responses below are real output from a run of this project on 2026-12-25. The suppliers and parts are sample data.</p>
+<h3>Create an order</h3>
+<pre><span class="lbl">POST /purchase-orders · request</span>{
+  <span class="s">"supplier"</span>: <span class="s">"Blue Anchor Supplies"</span>,
+  <span class="s">"items"</span>: [
+    { <span class="s">"partNumber"</span>: <span class="s">"PN-1001"</span>, <span class="s">"description"</span>: <span class="s">"Valve gasket"</span>, <span class="s">"qty"</span>: 10, <span class="s">"unitPrice"</span>: 4.5 },
+    { <span class="s">"partNumber"</span>: <span class="s">"PN-2002"</span>, <span class="s">"description"</span>: <span class="s">"Deck paint 5L"</span>, <span class="s">"qty"</span>: 2, <span class="s">"unitPrice"</span>: 30 }
+  ],
+  <span class="s">"status"</span>: <span class="s">"DRAFT"</span>
+}</pre>
+<pre><span class="lbl">201 Created · response</span>{
+  <span class="s">"poId"</span>: <span class="s">"PO-9582E12B"</span>,
+  <span class="s">"supplier"</span>: <span class="s">"Blue Anchor Supplies"</span>,
+  <span class="s">"items"</span>: [
+    {
+      <span class="s">"partNumber"</span>: <span class="s">"PN-1001"</span>,
+      <span class="s">"description"</span>: <span class="s">"Valve gasket"</span>,
+      <span class="s">"qty"</span>: 10,
+      <span class="s">"unitPrice"</span>: 4.5
+    },
+    {
+      <span class="s">"partNumber"</span>: <span class="s">"PN-2002"</span>,
+      <span class="s">"description"</span>: <span class="s">"Deck paint 5L"</span>,
+      <span class="s">"qty"</span>: 2,
+      <span class="s">"unitPrice"</span>: 30
+    }
+  ],
+  <span class="s">"totalAmount"</span>: 105,
+  <span class="s">"status"</span>: <span class="s">"DRAFT"</span>,
+  <span class="s">"createdDate"</span>: <span class="s">"2026-12-25"</span>
+}</pre>
+<h3>List approved orders</h3>
+<figure class="shot"><a href="screenshots/list-approved.png"><img src="screenshots/list-approved.png" alt="Browser showing the JSON list with one approved order" loading="lazy"></a><figcaption><code>GET /purchase-orders?status=APPROVED</code>. Only the approved order comes back; the DRAFT order is filtered out.</figcaption></figure>
+<h3>Get one order as JSON</h3>
+<figure class="shot"><a href="screenshots/get-order-json.png"><img src="screenshots/get-order-json.png" alt="Browser showing one order as JSON" loading="lazy"></a><figcaption><code>GET /purchase-orders/PO-9582E12B</code> with <code>Accept: application/json</code>.</figcaption></figure>
+<h3>Get the same order as XML</h3>
+<figure class="shot"><a href="screenshots/get-order-xml.png"><img src="screenshots/get-order-xml.png" alt="Browser showing the same order as XML" loading="lazy"></a><figcaption>Same URL with <code>Accept: application/xml</code>. A normal browser asks for XML too, so opening this URL in Chrome shows XML.</figcaption></figure>
+<pre><span class="lbl">200 OK · application/xml</span>&lt;?xml version='1.0' encoding='UTF-8'?<span class="k">&gt;</span>
+<span class="k">&lt;purchaseOrder</span> poId=<span class="s">"PO-9582E12B"</span><span class="k">&gt;</span>
+  <span class="k">&lt;supplier</span><span class="k">&gt;</span>Blue Anchor Supplies<span class="k">&lt;/supplier</span><span class="k">&gt;</span>
+  <span class="k">&lt;status</span><span class="k">&gt;</span>DRAFT<span class="k">&lt;/status</span><span class="k">&gt;</span>
+  <span class="k">&lt;createdDate</span><span class="k">&gt;</span>2026-12-25<span class="k">&lt;/createdDate</span><span class="k">&gt;</span>
+  <span class="k">&lt;items</span><span class="k">&gt;</span>
+    <span class="k">&lt;item</span> partNumber=<span class="s">"PN-1001"</span><span class="k">&gt;</span>
+      <span class="k">&lt;description</span><span class="k">&gt;</span>Valve gasket<span class="k">&lt;/description</span><span class="k">&gt;</span>
+      <span class="k">&lt;qty</span><span class="k">&gt;</span>10<span class="k">&lt;/qty</span><span class="k">&gt;</span>
+      <span class="k">&lt;unitPrice</span><span class="k">&gt;</span>4.5<span class="k">&lt;/unitPrice</span><span class="k">&gt;</span>
+    <span class="k">&lt;/item</span><span class="k">&gt;</span>
+    <span class="k">&lt;item</span> partNumber=<span class="s">"PN-2002"</span><span class="k">&gt;</span>
+      <span class="k">&lt;description</span><span class="k">&gt;</span>Deck paint 5L<span class="k">&lt;/description</span><span class="k">&gt;</span>
+      <span class="k">&lt;qty</span><span class="k">&gt;</span>2<span class="k">&lt;/qty</span><span class="k">&gt;</span>
+      <span class="k">&lt;unitPrice</span><span class="k">&gt;</span>30<span class="k">&lt;/unitPrice</span><span class="k">&gt;</span>
+    <span class="k">&lt;/item</span><span class="k">&gt;</span>
+  <span class="k">&lt;/items</span><span class="k">&gt;</span>
+  <span class="k">&lt;totalAmount</span><span class="k">&gt;</span>105<span class="k">&lt;/totalAmount</span><span class="k">&gt;</span>
+<span class="k">&lt;/purchaseOrder</span><span class="k">&gt;</span></pre>
+</section>
+
+<!-- ============ RAML ============ -->
+<section id="raml">
+<h2><svg><use href="#i-api"/></svg>RAML spec</h2>
+<p>The full contract. Types and examples are in separate files and are loaded with <code>!include</code>.</p>
+<figure class="shot"><a href="screenshots/api-console.png"><img src="screenshots/api-console.png" alt="APIkit console page for the Purchase Order API" loading="lazy"></a><figcaption>APIkit Console at <code>http://localhost:8081/console/</code>, built from the RAML.</figcaption></figure>
+<pre><span class="lbl">purchase-order-api.raml</span><span class="c">#%RAML 1.0
+# API contract for the practice "Purchase Order API".
+# All data is made up. The APIkit router reads this file at runtime.
+title: Purchase Order API
+version: v1
+baseUri: http://localhost:8081/api
+mediaType: application/json
+
+types:
+  PurchaseOrder: !include dataTypes/PurchaseOrder.raml
+  PurchaseOrderRequest: !include dataTypes/PurchaseOrderRequest.raml
+  Error: !include dataTypes/Error.raml
+
+# A trait is a reusable piece of a method. It saves repeating the error responses.
+traits:
+  commonErrors:
+    responses:
+      400:
+        description: The request does not match this contract.
+        body:
+          application/json:
+            type: Error
+            example: !include examples/error-400.json
+      500:
+        description: Unexpected server error.
+        body:
+          application/json:
+            type: Error
+            example: !include examples/error-500.json
+  notFoundError:
+    responses:
+      404:
+        description: No purchase order has this poId.
+        body:
+          application/json:
+            type: Error
+            example: !include examples/error-404.json
+
+/purchase-orders:
+  get:
+    description: List purchase orders. Use the status parameter to filter.
+    is: [commonErrors]
+    queryParameters:
+      status:
+        description: Return only the orders with this status.
+        enum: [DRAFT, APPROVED, SHIPPED]
+        required: false
+        example: APPROVED
+    responses:
+      200:
+        body:
+          application/json:
+            type: PurchaseOrder[]
+            example: !include examples/purchase-orders.json
+  post:
+    description: Create a purchase order. The server sets poId, totalAmount and createdDate.
+    is: [commonErrors]
+    body:
+      application/json:
+        type: PurchaseOrderRequest
+        example: !include examples/purchase-order-request.json
+    responses:
+      201:
+        body:
+          application/json:
+            type: PurchaseOrder
+            example: !include examples/purchase-order.json
+
+  /{poId}:
+    uriParameters:
+      poId:
+        type: string
+        example: PO-1A2B3C4D
+    get:
+      description: Get one purchase order. Send "Accept application/xml" to receive XML.
+      is: [commonErrors, notFoundError]
+      responses:
+        200:
+          body:
+            application/json:
+              type: PurchaseOrder
+              example: !include examples/purchase-order.json
+            application/xml:
+              example: !include examples/purchase-order.xml
+    put:
+      description: Replace a purchase order. poId and createdDate do not change.
+      is: [commonErrors, notFoundError]
+      body:
+        application/json:
+          type: PurchaseOrderRequest
+          example: !include examples/purchase-order-request.json
+      responses:
+        200:
+          body:
+            application/json:
+              type: PurchaseOrder
+              example: !include examples/purchase-order.json
+    delete:
+      description: Delete a purchase order.
+      is: [commonErrors, notFoundError]
+      responses:
+        204:
+          description: Deleted. The response has no body.</span></pre>
+<pre><span class="lbl">dataTypes/PurchaseOrderRequest.raml</span><span class="c">#%RAML 1.0 DataType
+# The fields that the client sends in POST and PUT.
+type: object
+properties:
+  supplier:
+    type: string
+    minLength: 1
+  items:
+    type: array
+    items: !include Item.raml
+    minItems: 1
+  status:
+    type: string
+    enum: [DRAFT, APPROVED, SHIPPED]
+    description: The server uses DRAFT when the client does not send a status.
+    required: false</span></pre>
+<pre><span class="lbl">dataTypes/PurchaseOrder.raml</span><span class="c">#%RAML 1.0 DataType
+# The full order that the API returns: the request fields plus the fields set by the server.
+type: !include PurchaseOrderRequest.raml
+properties:
+  poId: string
+  totalAmount:
+    type: number
+    description: Sum of qty * unitPrice for all items.
+  createdDate: date-only</span></pre>
+<pre><span class="lbl">dataTypes/Item.raml</span><span class="c">#%RAML 1.0 DataType
+# One line of a purchase order.
+type: object
+properties:
+  partNumber:
+    type: string
+    minLength: 1
+  description: string
+  qty:
+    type: integer
+    minimum: 1
+  unitPrice:
+    type: number
+    minimum: 0</span></pre>
+</section>
+
+<!-- ============ MODEL ============ -->
+<section id="models">
+<h2><svg><use href="#i-db"/></svg>Data model</h2>
+<table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>poId</code></td><td>string</td><td>Set by the API, like <code>PO-9582E12B</code></td></tr><tr><td><code>supplier</code></td><td>string</td><td>Required</td></tr><tr><td><code>items[]</code></td><td>Item</td><td>Required, at least one item</td></tr><tr><td><code>items[].partNumber</code></td><td>string</td><td>Required</td></tr><tr><td><code>items[].description</code></td><td>string</td><td>Required</td></tr><tr><td><code>items[].qty</code></td><td>integer</td><td>Required, minimum 1</td></tr><tr><td><code>items[].unitPrice</code></td><td>number</td><td>Required, minimum 0</td></tr><tr><td><code>status</code></td><td>enum</td><td>DRAFT, APPROVED or SHIPPED. DRAFT when a new order has no status.</td></tr><tr><td><code>totalAmount</code></td><td>number</td><td>Sum of qty × unitPrice, set by DataWeave</td></tr><tr><td><code>createdDate</code></td><td>date-only</td><td>Set by the API on create</td></tr></table>
+<p>Example of the total: 4 × 35.5 + 10 × 2.25 = 164.5.</p>
+<pre><span class="lbl">stored order PO-E2C53DB6</span>{
+  <span class="s">"poId"</span>: <span class="s">"PO-E2C53DB6"</span>,
+  <span class="s">"supplier"</span>: <span class="s">"Harbor Marine Parts"</span>,
+  <span class="s">"items"</span>: [
+    {
+      <span class="s">"partNumber"</span>: <span class="s">"VLV-220"</span>,
+      <span class="s">"description"</span>: <span class="s">"Ball valve 2in"</span>,
+      <span class="s">"qty"</span>: 4,
+      <span class="s">"unitPrice"</span>: 35.5
+    },
+    {
+      <span class="s">"partNumber"</span>: <span class="s">"GSK-010"</span>,
+      <span class="s">"description"</span>: <span class="s">"Gasket set"</span>,
+      <span class="s">"qty"</span>: 10,
+      <span class="s">"unitPrice"</span>: 2.25
+    }
+  ],
+  <span class="s">"totalAmount"</span>: 164.5,
+  <span class="s">"status"</span>: <span class="s">"APPROVED"</span>,
+  <span class="s">"createdDate"</span>: <span class="s">"2026-12-25"</span>
+}</pre>
+</section>
+
+<!-- ============ FLOWS ============ -->
+<section id="flows">
+<h2><svg><use href="#i-flow"/></svg>Flows</h2>
+<p>These are screenshots of the Message Flow canvas in Anypoint Studio, taken from this project.</p>
+<figure class="shot studio"><a href="screenshots/studio-overview.png"><img src="screenshots/studio-overview.png" width="1140" height="844" alt="Anypoint Studio with the n-erp project open" loading="lazy"></a><figcaption>The <code>n-erp</code> project in Anypoint Studio, with <code>purchase-order-impl.xml</code> open.</figcaption></figure>
+<h3>Entry flows</h3>
+<figure class="shot studio"><a href="screenshots/studio-n-erp-main.png"><img src="screenshots/studio-n-erp-main.png" width="248" height="262" alt="Studio canvas: n-erp-main flow with Listener and APIkit Router" loading="lazy"></a><figcaption><code>n-erp-main</code>: the router sends each call to the flow named after its method and path.</figcaption></figure>
+<figure class="shot studio"><a href="screenshots/studio-n-erp-console.png"><img src="screenshots/studio-n-erp-console.png" width="222" height="262" alt="Studio canvas: n-erp-console flow" loading="lazy"></a><figcaption><code>n-erp-console</code>: serves the API Console page.</figcaption></figure>
+<div class="flow"><div class="bar"><i></i>error-handler.xml</div><div class="canvas"><div class="errzone"><b>apiErrorHandler · On Error Propagate</b><div class="row" style="flex-wrap:wrap;min-width:0;row-gap:14px"><div style="width:165px" class="node err"><div class="box"><svg><use href="#i-error"/></svg></div><span>APIKIT:<br>BAD_REQUEST</span><small>400</small></div><div style="width:165px" class="node err"><div class="box"><svg><use href="#i-error"/></svg></div><span>OS:<br>KEY_NOT_FOUND</span><small>404</small></div><div style="width:165px" class="node err"><div class="box"><svg><use href="#i-error"/></svg></div><span>APIKIT:<br>NOT_FOUND</span><small>404</small></div><div style="width:165px" class="node err"><div class="box"><svg><use href="#i-error"/></svg></div><span>APIKIT:<br>METHOD_NOT_ALLOWED</span><small>405</small></div><div style="width:165px" class="node err"><div class="box"><svg><use href="#i-error"/></svg></div><span>APIKIT:<br>NOT_ACCEPTABLE</span><small>406</small></div><div style="width:165px" class="node err"><div class="box"><svg><use href="#i-error"/></svg></div><span>APIKIT:<br>UNSUPPORTED_MEDIA_TYPE</span><small>415</small></div><div style="width:165px" class="node err"><div class="box"><svg><use href="#i-error"/></svg></div><span>ANY</span><small>500</small></div></div></div></div></div><p class="caption">Diagram of the shared error handler that <code>n-erp-main</code> refers to.</p><pre><span class="lbl">n-erp.xml</span><span class="k">&lt;flow</span> name=<span class="s">"n-erp-main"</span><span class="k">&gt;</span>
+  <span class="k">&lt;http:listener</span> config-ref=<span class="s">"httpListenerConfig"</span> path=<span class="s">"/api/*"</span> doc:name=<span class="s">"/api/*"</span><span class="k">&gt;</span>
+    <span class="k">&lt;http:response</span> statusCode=<span class="s">"#[vars.httpStatus default 200]"</span><span class="k">&gt;</span>
+      <span class="k">&lt;http:headers</span><span class="k">&gt;</span>#[vars.outboundHeaders default {}]<span class="k">&lt;/http:headers</span><span class="k">&gt;</span>
+    <span class="k">&lt;/http:response</span><span class="k">&gt;</span>
+    <span class="k">&lt;http:error-response</span> statusCode=<span class="s">"#[vars.httpStatus default 500]"</span><span class="k">&gt;</span>
+      <span class="k">&lt;http:body</span><span class="k">&gt;</span>#[payload]<span class="k">&lt;/http:body</span><span class="k">&gt;</span>
+      <span class="k">&lt;http:headers</span><span class="k">&gt;</span>#[vars.outboundHeaders default {}]<span class="k">&lt;/http:headers</span><span class="k">&gt;</span>
+    <span class="k">&lt;/http:error-response</span><span class="k">&gt;</span>
+  <span class="k">&lt;/http:listener</span><span class="k">&gt;</span>
+  <span class="k">&lt;apikit:router</span> config-ref=<span class="s">"n-erp-config"</span> doc:name=<span class="s">"APIkit Router"</span> <span class="k">/&gt;</span>
+  <span class="k">&lt;error-handler</span> ref=<span class="s">"apiErrorHandler"</span> <span class="k">/&gt;</span>
+<span class="k">&lt;/flow</span><span class="k">&gt;</span></pre>
+<h3>API flows</h3>
+<p>Each API flow only calls one implementation sub-flow. The flow name must match the RAML exactly.</p>
+<table><tr><th>API flow</th><th>Calls</th></tr><tr><td><code>get:\purchase-orders:n-erp-config</code></td><td><code>list-purchase-orders</code></td></tr><tr><td><code>post:\purchase-orders:application\json:n-erp-config</code></td><td><code>create-purchase-order</code></td></tr><tr><td><code>get:\purchase-orders\(poId):n-erp-config</code></td><td><code>get-purchase-order</code></td></tr><tr><td><code>put:\purchase-orders\(poId):application\json:n-erp-config</code></td><td><code>update-purchase-order</code></td></tr><tr><td><code>delete:\purchase-orders\(poId):n-erp-config</code></td><td><code>delete-purchase-order</code></td></tr></table>
+<figure class="shot studio"><a href="screenshots/studio-api-flows-1.png"><img src="screenshots/studio-api-flows-1.png" width="308" height="367" alt="Studio canvas: GET list and POST flows" loading="lazy"></a><figcaption>List and create.</figcaption></figure>
+<figure class="shot studio"><a href="screenshots/studio-api-flows-2.png"><img src="screenshots/studio-api-flows-2.png" width="346" height="560" alt="Studio canvas: GET one, PUT and DELETE flows" loading="lazy"></a><figcaption>Get one, update and delete.</figcaption></figure>
+<h3>Implementation sub-flows</h3>
+<figure class="shot studio"><a href="screenshots/studio-list.png"><img src="screenshots/studio-list.png" width="284" height="144" alt="Studio canvas: list-purchase-orders sub-flow" loading="lazy"></a><figcaption><code>list-purchase-orders</code>: reads all orders, then filters by status.</figcaption></figure>
+<figure class="shot studio"><a href="screenshots/studio-create.png"><img src="screenshots/studio-create.png" width="416" height="159" alt="Studio canvas: create-purchase-order sub-flow" loading="lazy"></a><figcaption><code>create-purchase-order</code>: sets the server fields, stores the order, returns 201.</figcaption></figure>
+<figure class="shot studio"><a href="screenshots/studio-get.png"><img src="screenshots/studio-get.png" width="420" height="325" alt="Studio canvas: get-purchase-order sub-flow" loading="lazy"></a><figcaption><code>get-purchase-order</code>: returns XML or JSON from the Accept header. A missing key raises <code>OS:KEY_NOT_FOUND</code>, which becomes 404.</figcaption></figure>
+<figure class="shot studio"><a href="screenshots/studio-update.png"><img src="screenshots/studio-update.png" width="572" height="159" alt="Studio canvas: update-purchase-order sub-flow" loading="lazy"></a><figcaption><code>update-purchase-order</code>: reads the stored order, builds the new version, stores it.</figcaption></figure>
+<figure class="shot studio"><a href="screenshots/studio-delete.png"><img src="screenshots/studio-delete.png" width="330" height="144" alt="Studio canvas: delete-purchase-order sub-flow" loading="lazy"></a><figcaption><code>delete-purchase-order</code>: removes the order and returns 204.</figcaption></figure>
+<div class="note"><b>Lesson from testing:</b> without <code>target</code>, <code>os:retrieve</code> replaces the message <code>attributes</code>. The <code>Accept</code> header and the <code>status</code> parameter were lost, so XML and the filter did not work. Saving the result in a variable fixed both.</div>
+<pre><span class="lbl">purchase-order-impl.xml</span><span class="c">&lt;!-- target keeps attributes unchanged, because the choice below reads the Accept header from it --&gt;</span>
+<span class="k">&lt;os:retrieve</span> objectStore=<span class="s">"purchaseOrderStore"</span> key=<span class="s">"#[attributes.uriParams.poId]"</span> target=<span class="s">"order"</span> doc:name=<span class="s">"Retrieve order"</span> <span class="k">/&gt;</span></pre>
+</section>
+
+<!-- ============ DATAWEAVE ============ -->
+<section id="dataweave">
+<h2><svg><use href="#i-transform"/></svg>DataWeave</h2>
+<h3>Create: set the server fields</h3>
+<pre><span class="lbl">Build new order</span><span class="k">%dw 2.0</span>
+<span class="k">output</span> application/java
+---
+{
+  poId: <span class="s">"PO-"</span> ++ <span class="k">upper</span>(<span class="k">uuid</span>()[0 to 7]),
+  supplier: payload.supplier,
+  items: payload.items <span class="k">map</span> ((item) -&gt; {
+    partNumber: item.partNumber,
+    description: item.description,
+    qty: item.qty,
+    unitPrice: item.unitPrice
+  }),
+  totalAmount: <span class="k">sum</span>(payload.items <span class="k">map</span> ((item) -&gt; item.qty * item.unitPrice)),
+  status: payload.status <span class="k">default</span> <span class="s">"DRAFT"</span>,
+  createdDate: <span class="k">now</span>() <span class="k">as</span> String {format: <span class="s">"yyyy-MM-dd"</span>}
+}</pre>
+<h3>List: filter and sort</h3>
+<pre><span class="lbl">Filter by status</span><span class="k">%dw 2.0</span>
+<span class="k">output</span> application/json
+<span class="k">var</span> status = attributes.queryParams.status
+---
+<span class="c">// valuesOf changes the map into an array. Without a status, every order passes the filter.</span>
+<span class="k">valuesOf</span>(vars.allOrders <span class="k">default</span> {})
+  <span class="k">filter</span> ((order) -&gt; status == null or order.status == status)
+  <span class="k">orderBy</span> ((order) -&gt; order.poId)</pre>
+<h3>Get: order to XML</h3>
+<pre><span class="lbl">Order to XML</span><span class="k">%dw 2.0</span>
+<span class="k">output</span> application/xml
+---
+<span class="c">// XML needs one root element. @(...) writes an attribute.</span>
+<span class="c">// { (array) } puts the repeated &lt;item&gt; elements into &lt;items&gt;.</span>
+purchaseOrder @(poId: vars.order.poId): {
+  supplier: vars.order.supplier,
+  status: vars.order.status,
+  createdDate: vars.order.createdDate,
+  items: {
+    (vars.order.items <span class="k">map</span> ((line) -&gt; {
+      item @(partNumber: line.partNumber): {
+        description: line.description,
+        qty: line.qty,
+        unitPrice: line.unitPrice
+      }
+    }))
+  },
+  totalAmount: vars.order.totalAmount
+}</pre>
+</section>
+
+<!-- ============ ERRORS ============ -->
+<section id="errors">
+<h2><svg><use href="#i-error"/></svg>Error handling</h2>
+<p>Every error returns the same body, so clients only need one parser.</p>
+<table><tr><th>Mule error</th><th>HTTP</th><th>When</th></tr><tr><td><code>APIKIT:BAD_REQUEST</code></td><td>400 Bad Request</td><td>Body or parameter does not match the RAML</td></tr><tr><td><code>OS:KEY_NOT_FOUND</code></td><td>404 Not Found</td><td>No order has this poId</td></tr><tr><td><code>APIKIT:NOT_FOUND</code></td><td>404 Not Found</td><td>Path is not in the RAML</td></tr><tr><td><code>APIKIT:METHOD_NOT_ALLOWED</code></td><td>405 Method Not Allowed</td><td>Path exists, method does not</td></tr><tr><td><code>APIKIT:NOT_ACCEPTABLE</code></td><td>406 Not Acceptable</td><td>Accept header asks for another type</td></tr><tr><td><code>APIKIT:UNSUPPORTED_MEDIA_TYPE</code></td><td>415 Unsupported Media Type</td><td>Request body is not JSON</td></tr><tr><td><code>ANY</code></td><td>500 Internal Server Error</td><td>Everything else; details go to the log only</td></tr></table>
+<figure class="shot"><a href="screenshots/error-404.png"><img src="screenshots/error-404.png" alt="Browser showing the 404 JSON error" loading="lazy"></a><figcaption><code>GET /purchase-orders/PO-NONE</code></figcaption></figure>
+<figure class="shot"><a href="screenshots/error-400.png"><img src="screenshots/error-400.png" alt="Browser showing the 400 JSON error" loading="lazy"></a><figcaption><code>GET /purchase-orders?status=OPEN</code>. OPEN is not in the RAML enum.</figcaption></figure>
+<pre><span class="lbl">POST without items · 400</span>{
+  <span class="s">"status"</span>: 400,
+  <span class="s">"error"</span>: <span class="s">"Bad Request"</span>,
+  <span class="s">"message"</span>: <span class="s">"required key [items] not found"</span>
+}</pre>
+<pre><span class="lbl">PATCH /purchase-orders · 405</span>{
+  <span class="s">"status"</span>: 405,
+  <span class="s">"error"</span>: <span class="s">"Method Not Allowed"</span>,
+  <span class="s">"message"</span>: <span class="s">"This path does not support the PATCH method."</span>
+}</pre>
+<pre><span class="lbl">error-handler.xml</span>    <span class="c">&lt;!-- The poId is not in the Object Store. --&gt;</span>
+    <span class="k">&lt;on-error-propagate</span> type=<span class="s">"OS:KEY_NOT_FOUND"</span> doc:name=<span class="s">"404 Not Found"</span><span class="k">&gt;</span>
+      <span class="k">&lt;ee:transform</span> doc:name=<span class="s">"404 response"</span><span class="k">&gt;</span>
+        <span class="k">&lt;ee:message</span><span class="k">&gt;</span>
+          <span class="k">&lt;ee:set-payload</span><span class="k">&gt;</span>&lt;![CDATA[%dw 2.0
+output application/json
+---
+{
+  status: 404,
+  error: <span class="s">"Not Found"</span>,
+  message: <span class="s">"Purchase order $(attributes.uriParams.poId) was not found."</span>
+}]]<span class="k">&gt;</span><span class="k">&lt;/ee:set-payload</span><span class="k">&gt;</span>
+        <span class="k">&lt;/ee:message</span><span class="k">&gt;</span>
+        <span class="k">&lt;ee:variables</span><span class="k">&gt;</span>
+          <span class="k">&lt;ee:set-variable</span> variableName=<span class="s">"httpStatus"</span><span class="k">&gt;</span>404<span class="k">&lt;/ee:set-variable</span><span class="k">&gt;</span>
+        <span class="k">&lt;/ee:variables</span><span class="k">&gt;</span>
+      <span class="k">&lt;/ee:transform</span><span class="k">&gt;</span>
+    <span class="k">&lt;/on-error-propagate</span><span class="k">&gt;</span></pre>
+</section>
+
+<!-- ============ SETUP ============ -->
+<section id="setup">
+<h2><svg><use href="#i-play"/></svg>Run &amp; test</h2>
+<ol class="steps">
+<li>In Anypoint Studio, open the <code>n-erp</code> project. If modules are missing, right-click <code>pom.xml</code> → <b>Maven → Update Project</b>.</li>
+<li>Right-click the project → <b>Run As → Mule Application</b>. Wait for <code>DEPLOYED</code>.</li>
+<li>In Postman, choose <b>Import</b> and select <code>postman/n-erp.postman_collection.json</code>.</li>
+<li>Run the 7 requests in order. Request 1 saves the new <code>poId</code> for the others.</li>
+</ol>
+<h3>Test result</h3>
+<p>Output of the same collection in Newman, the Postman command-line runner, on 2026-12-25: 7 requests, 10 assertions, 0 failed.</p>
+<pre><span class="lbl">newman run</span>newman
+
+n-erp Purchase Order API
+
+→ 1. Create order
+  POST http://localhost:8081/api/purchase-orders [201 Created, 526B, 975ms]
+  √  Status is 201
+
+→ 2. List DRAFT orders
+  GET http://localhost:8081/api/purchase-orders?status=DRAFT [200 OK, 567B, 164ms]
+  √  Status is 200
+  √  Every order is DRAFT
+
+→ 3. Get order as JSON
+  GET http://localhost:8081/api/purchase-orders/PO-EF38E03A [200 OK, 521B, 81ms]
+  √  Status is 200
+
+→ 4. Get order as XML
+  GET http://localhost:8081/api/purchase-orders/PO-EF38E03A [200 OK, 661B, 88ms]
+  √  Status is 200
+  √  Response is XML
+
+→ 5. Update order to APPROVED
+  PUT http://localhost:8081/api/purchase-orders/PO-EF38E03A [200 OK, 524B, 97ms]
+  √  Status is 200
+  √  Status is APPROVED
+
+→ 6. Delete order
+  DELETE http://localhost:8081/api/purchase-orders/PO-EF38E03A [204 No Content, 111B, 182ms]
+  √  Status is 204
+
+→ 7. Get deleted order (404)
+  GET http://localhost:8081/api/purchase-orders/PO-EF38E03A [404 Not Found, 232B, 202ms]
+  √  Status is 404
+
+┌─────────────────────────┬────────────────────┬────────────────────┐
+│                         │           executed │             failed │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              iterations │                  1 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│                requests │                  7 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│            test-scripts │                  7 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│      prerequest-scripts │                  0 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              assertions │                 10 │                  0 │
+├─────────────────────────┴────────────────────┴────────────────────┤
+│ total run duration: 2.4s                                          │
+├───────────────────────────────────────────────────────────────────┤
+│ total data received: 2.28kB (approx)                              │
+├───────────────────────────────────────────────────────────────────┤
+│ average response time: 255ms [min: 81ms, max: 975ms, s.d.: 297ms] │
+└───────────────────────────────────────────────────────────────────┘</pre>
+<div class="note">Prototype only. The Object Store has <code>persistent="true"</code>, so Mule saves the orders to disk. The listener uses <code>127.0.0.1</code>, so only this computer can call the API. The project has no passwords or keys.</div>
+</section>
+
+<section id="postman">
+<h2><svg><use href="#i-play"/></svg>Postman collection</h2>
+<p>Download: <a href="postman/n-erp.postman_collection.json" download>n-erp.postman_collection.json</a> · <a href="https://github.com/MichaelETPHP/n-erp-mulesoft/blob/main/postman/n-erp.postman_collection.json">view on GitHub</a></p>
+<table><tr><th>Request</th><th>Method</th><th>URL</th><th>Expect</th></tr><tr><td>1. Create order</td><td><span class="m POST">POST</span></td><td><code>{{baseUrl}}/purchase-orders</code></td><td>201</td></tr><tr><td>2. List DRAFT orders</td><td><span class="m GET">GET</span></td><td><code>{{baseUrl}}/purchase-orders?status=DRAFT</code></td><td>200</td></tr><tr><td>3. Get order as JSON</td><td><span class="m GET">GET</span></td><td><code>{{baseUrl}}/purchase-orders/{{poId}}</code></td><td>200</td></tr><tr><td>4. Get order as XML</td><td><span class="m GET">GET</span></td><td><code>{{baseUrl}}/purchase-orders/{{poId}}</code></td><td>200</td></tr><tr><td>5. Update order to APPROVED</td><td><span class="m PUT">PUT</span></td><td><code>{{baseUrl}}/purchase-orders/{{poId}}</code></td><td>200</td></tr><tr><td>6. Delete order</td><td><span class="m DELETE">DELETE</span></td><td><code>{{baseUrl}}/purchase-orders/{{poId}}</code></td><td>204</td></tr><tr><td>7. Get deleted order (404)</td><td><span class="m GET">GET</span></td><td><code>{{baseUrl}}/purchase-orders/{{poId}}</code></td><td>404</td></tr></table>
+<table><tr><th>Variable</th><th>Value</th></tr><tr><td><code>baseUrl</code></td><td><code>http://localhost:8081/api</code></td></tr><tr><td><code>poId</code></td><td>Filled by request 1</td></tr></table>
+<pre><span class="lbl">test script · request 1</span>pm.test(<span class="s">"Status is 201"</span>, () =&gt; pm.response.to.have.status(201));
+<span class="c">// Save the new poId. The next calls use it as {{poId}}.</span>
+pm.collectionVariables.set(<span class="s">"poId"</span>, pm.response.json().poId);</pre>
+</section>
+
+<section id="source">
+<h2><svg><use href="#i-folder"/></svg>Source code</h2>
+<p>GitHub: <a href="https://github.com/MichaelETPHP/n-erp-mulesoft">https://github.com/MichaelETPHP/n-erp-mulesoft</a></p>
+<pre><span class="lbl">terminal</span>git clone https://github.com/MichaelETPHP/n-erp-mulesoft.git</pre>
+<p>In Studio: <b>File → Import → Anypoint Studio → Anypoint Studio project from File System</b>, then select the cloned folder.</p>
+</section>
+
+<!-- ============ ROADMAP ============ -->
+<section id="roadmap">
+  <h2><svg><use href="#i-clock"/></svg>Roadmap</h2>
+  <table>
+    <tr><th>Phase</th><th>Work</th><th>Status</th></tr>
+    <tr><td>1</td><td>RAML, APIkit flows, DataWeave, error handling</td><td>Done</td></tr>
+    <tr><td>2</td><td>Inventory batch sync: CSV of parts → database, with a success/fail report</td><td>Planned</td></tr>
+    <tr><td>3</td><td>Supplier SOAP → REST bridge with Web Service Consumer</td><td>Planned</td></tr>
+    <tr><td>4</td><td>MUnit tests and deploy to CloudHub</td><td>Planned</td></tr>
+  </table>
+</section>
+
+<!-- ============ CHANGELOG ============ -->
+<section id="changelog">
+  <h2><svg><use href="#i-logger"/></svg>Changelog</h2>
+  <p>Add a row here each time the project changes.</p>
+  <table class="changelog">
+    <tr><th>Version</th><th>Date</th><th>Change</th></tr>
+    <tr><td>v0.3.0</td><td>2026-12-25</td><td>Real Anypoint Studio flow screenshots, Postman section, GitHub link, Mule Wave and MuleSoft branding, contact details.</td></tr>
+    <tr><td>v0.2.0</td><td>2026-12-25</td><td>Docs now match the built project: <code>/purchase-orders</code> endpoints, real code, real responses, screenshots, Postman collection and test result. Fixed the API Console page, which could not load the RAML model.</td></tr>
+    <tr><td>v0.1.0</td><td>2026-12-25</td><td>First docs: overview, RAML, flows, DataWeave, error handling, roadmap.</td></tr>
+  </table>
+</section>
+
+<section id="contact">
+<h2><svg><use href="#i-book"/></svg>About Mule Wave</h2>
+<div class="cards"><div class="card"><img src="assets/mulewave-mark.svg" width="44" height="44" alt="Mule Wave logo"><b>Mule Wave Technology</b><p>Software engineering, MuleSoft integration, Salesforce and cloud consulting. Maryland, United States.</p></div><div class="card"><b>Contact</b><p><a href="https://mulewave.com/">mulewave.com</a><br><a href="mailto:wes@mulewave.com">wes@mulewave.com</a><br><a href="tel:+12404602128">+1 (240) 460-2128</a></p></div><div class="card"><img src="assets/mulesoft-logo.png" width="45" height="44" alt="MuleSoft logo"><b>Built with MuleSoft</b><p>Mule 4 and Anypoint Studio. <a href="https://www.mulesoft.com/">mulesoft.com</a></p></div></div>
+</section>
+
+</main>
+</div>
+
+<footer><span>© 2026 Mule Wave Technology · Purchase Order API prototype. MuleSoft and its logo are trademarks of Salesforce, Inc.</span><span>Docs v0.3.0</span></footer>
+</body>
+</html>

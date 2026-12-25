@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Shared configurations. Flows in the other files refer to them by name. -->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+		http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+
+	<!-- 127.0.0.1 means that only this computer can call the API. -->
+	<http:listener-config name="httpListenerConfig" doc:name="HTTP Listener config">
+		<http:listener-connection host="127.0.0.1" port="8081" />
+	</http:listener-config>
+
+	<!-- Connects the router to the RAML. The flow names in n-erp.xml end with this config name. -->
+	<apikit:config name="n-erp-config" api="api/purchase-order-api.raml"
+		outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" doc:name="APIkit config" />
+
+	<!-- Key = poId, value = the order. persistent="true" saves the orders to disk. -->
+	<os:object-store name="purchaseOrderStore" persistent="true" doc:name="Purchase order store" />
+
+</mule>

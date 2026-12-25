@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<purchaseOrder poId="PO-1A2B3C4D">
+  <supplier>Blue Anchor Supplies</supplier>
+  <status>DRAFT</status>
+  <createdDate>2026-12-25</createdDate>
+  <items>
+    <item partNumber="PN-1001">
+      <description>Valve gasket</description>
+      <qty>10</qty>
+      <unitPrice>4.5</unitPrice>
+    </item>
+    <item partNumber="PN-2002">
+      <description>Deck paint 5L</description>
+      <qty>2</qty>
+      <unitPrice>30</unitPrice>
+    </item>
+  </items>
+  <totalAmount>105</totalAmount>
+</purchaseOrder>

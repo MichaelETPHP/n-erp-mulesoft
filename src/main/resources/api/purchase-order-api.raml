@@ -1,0 +1,103 @@
+#%RAML 1.0
+# API contract for the practice "Purchase Order API".
+# All data is made up. The APIkit router reads this file at runtime.
+title: Purchase Order API
+version: v1
+baseUri: http://localhost:8081/api
+mediaType: application/json
+
+types:
+  PurchaseOrder: !include dataTypes/PurchaseOrder.raml
+  PurchaseOrderRequest: !include dataTypes/PurchaseOrderRequest.raml
+  Error: !include dataTypes/Error.raml
+
+# A trait is a reusable piece of a method. It saves repeating the error responses.
+traits:
+  commonErrors:
+    responses:
+      400:
+        description: The request does not match this contract.
+        body:
+          application/json:
+            type: Error
+            example: !include examples/error-400.json
+      500:
+        description: Unexpected server error.
+        body:
+          application/json:
+            type: Error
+            example: !include examples/error-500.json
+  notFoundError:
+    responses:
+      404:
+        description: No purchase order has this poId.
+        body:
+          application/json:
+            type: Error
+            example: !include examples/error-404.json
+
+/purchase-orders:
+  get:
+    description: List purchase orders. Use the status parameter to filter.
+    is: [commonErrors]
+    queryParameters:
+      status:
+        description: Return only the orders with this status.
+        enum: [DRAFT, APPROVED, SHIPPED]
+        required: false
+        example: APPROVED
+    responses:
+      200:
+        body:
+          application/json:
+            type: PurchaseOrder[]
+            example: !include examples/purchase-orders.json
+  post:
+    description: Create a purchase order. The server sets poId, totalAmount and createdDate.
+    is: [commonErrors]
+    body:
+      application/json:
+        type: PurchaseOrderRequest
+        example: !include examples/purchase-order-request.json
+    responses:
+      201:
+        body:
+          application/json:
+            type: PurchaseOrder
+            example: !include examples/purchase-order.json
+
+  /{poId}:
+    uriParameters:
+      poId:
+        type: string
+        example: PO-1A2B3C4D
+    get:
+      description: Get one purchase order. Send "Accept application/xml" to receive XML.
+      is: [commonErrors, notFoundError]
+      responses:
+        200:
+          body:
+            application/json:
+              type: PurchaseOrder
+              example: !include examples/purchase-order.json
+            application/xml:
+              example: !include examples/purchase-order.xml
+    put:
+      description: Replace a purchase order. poId and createdDate do not change.
+      is: [commonErrors, notFoundError]
+      body:
+        application/json:
+          type: PurchaseOrderRequest
+          example: !include examples/purchase-order-request.json
+      responses:
+        200:
+          body:
+            application/json:
+              type: PurchaseOrder
+              example: !include examples/purchase-order.json
+    delete:
+      description: Delete a purchase order.
+      is: [commonErrors, notFoundError]
+      responses:
+        204:
+          description: Deleted. The response has no body.

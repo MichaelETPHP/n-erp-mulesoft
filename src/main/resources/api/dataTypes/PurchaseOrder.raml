@@ -1,0 +1,9 @@
+#%RAML 1.0 DataType
+# The full order that the API returns: the request fields plus the fields set by the server.
+type: !include PurchaseOrderRequest.raml
+properties:
+  poId: string
+  totalAmount:
+    type: number
+    description: Sum of qty * unitPrice for all items.
+  createdDate: date-only

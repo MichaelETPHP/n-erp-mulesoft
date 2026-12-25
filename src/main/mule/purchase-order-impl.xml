@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Implementation layer: DataWeave transforms and Object Store operations.
+     When a poId does not exist, the Object Store raises OS:KEY_NOT_FOUND.
+     error-handler.xml changes that error into a 404 response. -->
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+		http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+
+	<!-- GET /purchase-orders?status=... -->
+	<sub-flow name="list-purchase-orders">
+		<!-- Returns a map: { poId: order, ... }
+		     Without target, this operation replaces attributes, and the status parameter is lost. -->
+		<os:retrieve-all objectStore="purchaseOrderStore" target="allOrders" doc:name="Retrieve all orders" />
+		<ee:transform doc:name="Filter by status">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var status = attributes.queryParams.status
+---
+// valuesOf changes the map into an array. Without a status, every order passes the filter.
+valuesOf(vars.allOrders default {})
+	filter ((order) -> status == null or order.status == status)
+	orderBy ((order) -> order.poId)]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</sub-flow>
+
+	<!-- POST /purchase-orders -->
+	<sub-flow name="create-purchase-order">
+		<ee:transform doc:name="Build new order">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+{
+	poId: "PO-" ++ upper(uuid()[0 to 7]),
+	supplier: payload.supplier,
+	items: payload.items map ((item) -> {
+		partNumber: item.partNumber,
+		description: item.description,
+		qty: item.qty,
+		unitPrice: item.unitPrice
+	}),
+	totalAmount: sum(payload.items map ((item) -> item.qty * item.unitPrice)),
+	status: payload.status default "DRAFT",
+	createdDate: now() as String {format: "yyyy-MM-dd"}
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<!-- failIfPresent: never overwrite an existing order with the same poId -->
+		<os:store objectStore="purchaseOrderStore" key="#[payload.poId]" failIfPresent="true" doc:name="Store new order" />
+		<ee:transform doc:name="Order to JSON, status 201">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+			<ee:variables>
+				<ee:set-variable variableName="httpStatus">201</ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+	</sub-flow>
+
+	<!-- GET /purchase-orders/{poId}: JSON by default, XML when the Accept header asks for it -->
+	<sub-flow name="get-purchase-order">
+		<!-- target keeps attributes unchanged, because the choice below reads the Accept header from it -->
+		<os:retrieve objectStore="purchaseOrderStore" key="#[attributes.uriParams.poId]" target="order" doc:name="Retrieve order" />
+		<choice doc:name="XML or JSON?">
+			<when expression="#[(attributes.headers.accept default '') contains 'application/xml']">
+				<ee:transform doc:name="Order to XML">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/xml
+---
+// XML needs one root element. @(...) writes an attribute.
+// { (array) } puts the repeated <item> elements into <items>.
+purchaseOrder @(poId: vars.order.poId): {
+	supplier: vars.order.supplier,
+	status: vars.order.status,
+	createdDate: vars.order.createdDate,
+	items: {
+		(vars.order.items map ((line) -> {
+			item @(partNumber: line.partNumber): {
+				description: line.description,
+				qty: line.qty,
+				unitPrice: line.unitPrice
+			}
+		}))
+	},
+	totalAmount: vars.order.totalAmount
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<ee:transform doc:name="Order to JSON">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+vars.order]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</sub-flow>
+
+	<!-- PUT /purchase-orders/{poId} -->
+	<sub-flow name="update-purchase-order">
+		<!-- target keeps the request in payload and puts the stored order in vars.existingOrder -->
+		<os:retrieve objectStore="purchaseOrderStore" key="#[attributes.uriParams.poId]" target="existingOrder" doc:name="Retrieve existing order" />
+		<ee:transform doc:name="Build updated order">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+{
+	poId: vars.existingOrder.poId,
+	supplier: payload.supplier,
+	items: payload.items map ((item) -> {
+		partNumber: item.partNumber,
+		description: item.description,
+		qty: item.qty,
+		unitPrice: item.unitPrice
+	}),
+	totalAmount: sum(payload.items map ((item) -> item.qty * item.unitPrice)),
+	status: payload.status default vars.existingOrder.status,
+	createdDate: vars.existingOrder.createdDate
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<os:store objectStore="purchaseOrderStore" key="#[payload.poId]" doc:name="Store updated order" />
+		<ee:transform doc:name="Order to JSON">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</sub-flow>
+
+	<!-- DELETE /purchase-orders/{poId} -->
+	<sub-flow name="delete-purchase-order">
+		<os:remove objectStore="purchaseOrderStore" key="#[attributes.uriParams.poId]" doc:name="Remove order" />
+		<!-- 204 No Content: the response must not have a body -->
+		<set-payload value="#[null]" doc:name="Empty body" />
+		<set-variable variableName="httpStatus" value="204" doc:name="Status 204" />
+	</sub-flow>
+
+</mule>
